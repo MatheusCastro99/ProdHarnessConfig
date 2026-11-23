@@ -1,6 +1,6 @@
 # R19: Validating D27
 
-Started 2026-11-23. This is the log of the runs after D27, judged against ProdHarnessConfig#9 §1–§31 and the targets in [research/16](16-d26-meta-analysis.md). D27 was installed in all three projects on 2026-11-23, from `a271d41` (ThisIsMatheusCastro #87, InvoiceMe #188, BabyBuddyHelper #201). Every run is priced by [scripts/runs.js](scripts/runs.js) from [scripts/runs.json](scripts/runs.json), at list price, and recorded with [`/trail`](../../.claude/skills/trail/SKILL.md). The transcripts stay out of git.
+Started 2026-11-23. This is the log of the runs after D27, judged against ProdHarnessConfig#9 §1–§31 and the targets in [research/16](16-d26-meta-analysis.md). D27 was installed in all three projects on 2026-11-23, from `a271d41` (ThisIsMatheusCastro #87, InvoiceMe #188, BabyBuddyHelper #201). Every run is priced by [scripts/runs.js](scripts/runs.js) from [scripts/runs.json](scripts/runs.json), at list price, and recorded with [`/trail`](../../.claude/skills/trail/SKILL.md). The transcripts stay out of git. The owner's observations from these runs, and the harness changes they lead to, are collected in ProdHarnessConfig#11.
 
 ## Criteria tracker
 
@@ -83,4 +83,4 @@ The diff is 17 files, +64 / −35, in 6 commits.
 
 | # | From | Candidate |
 |---|---|---|
-| R19-1 | #79 finding 2 | `handoff-check`'s plan warning says plainly that no change is needed ("valid; over the 12k target, no trim needed"), so the session doesn't trim a valid plan and check it again |
+| R19-1 | #79 finding 2 | `handoff-check`'s plan warning says plainly that no change is needed ("valid; over the 12k target, no trim needed"), so the session doesn't trim a valid plan and check it again. Taken by the owner, in ProdHarnessConfig#11 |
