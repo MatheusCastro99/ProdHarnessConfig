@@ -132,6 +132,7 @@ The diff is 38 files, +2171 / −100.
 - **A fresh session's first call** (#79 finding 3): D27 runs three sessions per Standard issue (route and scope, build and review, close). Count the first-call cost across D27's runs, and set it against the context each fresh start saves.
 - **`opusplan` against `opus`** (#80 finding 3): under `opusplan`, `/route`, drafting and the build's main session run on Sonnet, which is cheap (#80 finding 5), but `/review` then needs `/model opus` first. Compare the two settings once the `terminal` and `sonnet-main` trials have runs.
 - **The builder's context** (#80 finding 6): how often a builder passes 200k, and whether a plan that large should split.
+- **A QC agent for the build's tests** (the owner's proposal, 2026-11-24; ProdHarnessConfig#11 §4): an agent with no stake in the build runs and grades its tests. CI already runs them independently, so the question is grading: do the tests prove the acceptance criteria? Count the test findings in the D26 and D27 red-team reports and the escapes after merge, then weigh the agent's cost against a test lens in the red-team's brief, and watch for grading too strictly.
 
 ## Candidates for the next pass
 
