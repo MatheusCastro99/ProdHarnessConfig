@@ -31,7 +31,9 @@ The current config and its validation log: the newest `Evidence/research/*-valid
 
 - Judge the run against each change of the current decision, and against its tier's targets.
 - Say whether an open candidate, or a section of the next version's issue, would have changed the outcome.
-- Number any new candidate `R<nn>-<k>` in the log's candidates table, with the evidence.
+- **What could this run have done without?** Name any step, rule or check that cost time, turns or money here and changed nothing: it found nothing, nothing read its output, or a later step repeated it. Weigh it against the runs where it did find something. A step that has earned nothing over several runs is a removal candidate (#11 §17).
+- Number any new candidate `R<nn>-<k>` in the log's candidates table, with the evidence. Mark each one that would remove or replace a step, rule or check as a removal.
+- **What may go to the next version's issue (#11 §17):** a candidate that removes or replaces something, one seen on two runs or more, or one that fixes a wrong result or a safety failure. Any other candidate is marked "seen once" in its row. It's offered to the owner only when a later run shows it again: then cite both runs, and drop "seen once".
 
 ## 4. Finish
 
@@ -40,8 +42,9 @@ The current config and its validation log: the newest `Evidence/research/*-valid
   - the block table;
   - the targets;
   - the findings;
-  - the new candidates.
-- Ask whether to add each new candidate to the next version's issue. Only the owner takes one.
+  - what the run could have done without;
+  - the new candidates, with the removals first and the "seen once" ones marked.
+- Ask whether to add each candidate that may go to the next version's issue. Only the owner takes one.
 
 ## Rules
 

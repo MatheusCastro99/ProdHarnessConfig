@@ -77,7 +77,8 @@ test('the /trail skill lives in ProdHarnessConfig only, owner-started, and uses 
   const skill = fs.readFileSync(path.join(__dirname, '..', '.claude', 'skills', 'trail', 'SKILL.md'), 'utf8');
   assert.ok(skill.startsWith('---') && skill.includes('name: trail'), 'frontmatter names it');
   assert.match(skill, /disable-model-invocation: true/);
-  for (const s of ['trail.cjs sessions', 'trail.cjs timeline', 'trail.cjs windows', 'runs.js', 'never a replacement string'])
+  for (const s of ['trail.cjs sessions', 'trail.cjs timeline', 'trail.cjs windows', 'runs.js', 'never a replacement string',
+    'What could this run have done without?', '"seen once"', '#11 §17'])
     assert.ok(skill.includes(s), s);
   assert.ok(!fs.existsSync(path.join(__dirname, '..', 'harness', '.claude', 'skills', 'trail')), 'not installed in the projects');
 });
