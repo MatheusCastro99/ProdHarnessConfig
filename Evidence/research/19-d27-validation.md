@@ -1206,6 +1206,7 @@ Its report compares the cost with a $5.23 median for Small, which is #192's cost
 3. **The harness's model split didn't carry over.** By Duet's report, the builder ran on Opus, not Sonnet, and the cloud thread starts near 216k, so every call is past the 200k target before the issue begins. Its cost isn't compared with the regular runs.
 4. **The narrow re-review of a wording fix found a wrong statement,** the first time in D27, after #79, #82, #107 and #106 found nothing. The wording named Chat as a tab page, from the plan's own premise. ProdHarnessConfig#11 §15 re-reviews only after code fixes, so under it this example would have shipped in `UI_GUIDELINES.md`. One wrong example in a guideline in five doc-only re-reviews, against about $0.20 each: the D27 meta-analysis should weigh it.
 5. **`/trail` can't run in Duet, and Duet's sessions can't be moved here.** `trail.cjs` reads the transcripts on this PC, so a Duet run can be recorded only from GitHub and Duet's own report.
+6. **The owner closed the trial after this run** (2026-12-03): no more issues through Duet for now, for the experience, the quality and the price against the size of the issue.
 
 **What the run could have done without:**
 - Nothing that can be measured from here. Duet's own account puts the excess in the Opus builder, the large thread and the 3-hour pause, none of them the harness's steps.
