@@ -173,9 +173,10 @@ test('runs.json: every run has a known config, a project, a recorded cost and se
     assert.ok(typeof r.recorded.cost === 'number' && typeof r.recorded.turns === 'number', name + ': recorded');
     assert.ok(r.sessions.length && r.sessions.every(s => /^[0-9a-f]{8}$/.test(s.id)), name + ': sessions');
     // "Parked": an issue stopped at G1 with nothing built (BBH #191); it gets its own row, outside the Standard and Small medians.
+    // "Close": a parent issue closed with no change of its own, no plan and no PR (BBH #72); its own row too.
     if (r.ui !== undefined) assert.strictEqual(typeof r.ui, 'boolean', name + ': ui');
     if (r.trial !== undefined) assert.ok(data.trials[r.trial], name + ': trial');
-    if (r.config !== 'baseline') assert.ok(['Standard', 'Small', 'Parked'].includes(r.tier) && r.sessions.every(s => s.start), name + ': tier and start');
+    if (r.config !== 'baseline') assert.ok(['Standard', 'Small', 'Parked', 'Close'].includes(r.tier) && r.sessions.every(s => s.start), name + ': tier and start');
   }
 });
 
