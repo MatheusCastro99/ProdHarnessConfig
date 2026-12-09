@@ -15,7 +15,7 @@ The meta-analysis closes a version: its runs, logged by `/trail` in a validation
 
 - **The task:** a version's 30-odd runs across three projects, its decision issue's changes, the owner's taken observations, the open candidates and questions, and the harness itself. The validation log alone is about 350k characters (about 90k tokens), more than one context can hold with everything else. So the reading is split: readers each take a slice in full and return structured records, and the judgment stages work from those records.
 - **The main session:** a fresh session in this repo, in the desktop app, on Opus 5.5 at xhigh effort. If the session isn't on Opus, stop and ask the owner to switch. The main session prepares, launches, reads the drafts and runs the owner's gate. It never reads the validation log whole, and it keeps its own context under 200k.
-- **The workflow** (`.claude/workflows/meta-analysis.js`) does the multi-agent part. Invoking this skill is the owner's opt-in to it. It runs about 80 to 120 agents in six phases (for D27, with ten open questions, about 85 before any gap fills):
+- **The workflow** (`.claude/workflows/meta-analysis-run.js`) does the multi-agent part. Invoking this skill is the owner's opt-in to it. It runs about 80 to 120 agents in six phases (for D27, with ten open questions, about 85 before any gap fills):
 
   | Phase | Agents | Model and effort | Why |
   |---|---|---|---|
@@ -63,7 +63,7 @@ A mismatch is a parsing gap: fix `meta.cjs` and its test before going on.
 
 ## 3. Run the workflow
 
-Say what will run: the phases, about how many agents, and that it takes a while. Then call Workflow with `name: "meta-analysis"` and these `args`, as JSON values, not strings:
+Say what will run: the phases, about how many agents, and that it takes a while. Then call Workflow with `name: "meta-analysis-run"` and these `args`, as JSON values, not strings:
 
 - **paths and names:** `repo` (the repo's absolute path), `config`, `prev`, `next`, `log`, `work` (`.meta-analysis/<config>`), `issue` (the observations issue's number), `prior` (an array of paths) and `research` (the file name without `.md`);
 - **from the manifest:** `batches`, `questions`, `tracker` and `candidates`, as they are there;

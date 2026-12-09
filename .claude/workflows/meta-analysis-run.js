@@ -1,5 +1,5 @@
 export const meta = {
-  name: 'meta-analysis',
+  name: 'meta-analysis-run',
   description: 'Meta-analysis of a harness version: extract every run, analyse by dimension, verify each claim through three lenses, design the next version on a judged panel, check completeness, write the draft',
   whenToUse: 'Started by the /meta-analysis skill in ProdHarnessConfig, with the args it prepares. Not for direct use.',
   phases: [
@@ -15,7 +15,7 @@ export const meta = {
 // ---- Inputs (prepared by the /meta-analysis skill; see its step 2) ----
 const A = args || {}
 for (const k of ['repo', 'config', 'prev', 'next', 'log', 'work', 'issue', 'batches', 'questions', 'tracker', 'candidates', 'issueSections', 'prior', 'harness', 'research']) {
-  if (A[k] === undefined || A[k] === null) throw new Error(`meta-analysis: args.${k} is missing; run /meta-analysis, which prepares them`)
+  if (A[k] === undefined || A[k] === null) throw new Error(`meta-analysis-run: args.${k} is missing; run /meta-analysis, which prepares them`)
 }
 const W = A.work
 const FILES = `Files, relative to the repo ${A.repo}:

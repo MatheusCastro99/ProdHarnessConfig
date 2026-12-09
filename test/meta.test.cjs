@@ -110,7 +110,7 @@ test('stats gives medians by group, block and project, and keeps trials apart', 
 test('the meta-analysis workflow parses, names its phases in meta, and avoids what breaks resume', () => {
   const fs = require('fs');
   const vm = require('vm');
-  const src = fs.readFileSync(path.join(__dirname, '..', '.claude', 'workflows', 'meta-analysis.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', '.claude', 'workflows', 'meta-analysis-run.js'), 'utf8');
   assert.match(src, /^export const meta = \{/);
   // The runtime runs the body as an async function with these hooks in scope.
   const body = src.replace(/^export const meta/, 'const meta');

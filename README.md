@@ -99,7 +99,7 @@ Not on Claude Code? **[Platform_Neutral/](Platform_Neutral/README.md)** separate
 README.md                  this page
 .claude/skills/trail/      /trail: records a finished run in the research (this repo only)
 .claude/skills/meta-analysis/  /meta-analysis: a version's runs to research and the next version (this repo only)
-.claude/workflows/         the meta-analysis workflow that skill runs
+.claude/workflows/         meta-analysis-run, the workflow that skill runs
 Docs/                      reference: workflow, skills and agents, hooks and scripts, harness.json, installer
 Onboard/                   Get Started and the installer, install.cjs
 Platform_Neutral/          the ideas without Claude Code, and a setup prompt for any agent
