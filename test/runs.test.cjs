@@ -180,14 +180,15 @@ test('runs.json: every run has a known config, a project, a recorded cost and se
   }
 });
 
-test('README: every cost and context figure is one the newest meta-analysis reports', () => {
-  // The README's results come from runs.js through the latest meta-analysis (#3, #4); a figure typed in by hand would drift.
+test('README: every cost and context figure is one the meta-analysis it cites reports', () => {
+  // The README's results come from runs.js through a meta-analysis (#3, #4); a figure typed in by hand would drift.
+  // A new meta-analysis lands before its version is built, and the README moves with the build, so this reads the newest one the README cites.
   const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
   const dir = path.join(__dirname, '..', 'Evidence', 'research');
-  const newest = fs.readdirSync(dir).filter(f => /^\d+-.*meta-analysis\.md$/.test(f)).sort((a, b) => parseInt(b) - parseInt(a))[0];
-  assert.ok(readme.includes(`Evidence/research/${newest}`), `the README cites ${newest}`);
-  const r11 = fs.readFileSync(path.join(dir, newest), 'utf8');
+  const cited = fs.readdirSync(dir).filter(f => /^\d+-.*meta-analysis\.md$/.test(f) && readme.includes(`Evidence/research/${f}`)).sort((a, b) => parseInt(b) - parseInt(a))[0];
+  assert.ok(cited, 'the README cites a meta-analysis');
+  const report = fs.readFileSync(path.join(dir, cited), 'utf8');
   const figures = readme.match(/\$\d+\.\d\d|\b\d+(?:–\d+)?k\b/g) || [];
   assert.ok(figures.length >= 8, 'the README states its results');
-  for (const f of new Set(figures)) assert.ok(r11.includes(f), `README's ${f} appears in ${newest}`);
+  for (const f of new Set(figures)) assert.ok(report.includes(f), `README's ${f} appears in ${cited}`);
 });
