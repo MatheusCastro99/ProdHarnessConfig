@@ -69,7 +69,7 @@ function batches(runs, budget) {
   }));
 }
 
-function manifest(text, budget = 60000) {
+function manifest(text, budget = 100000) {
   const lines = text.split(/\r?\n/);
   const secs = sections(lines);
   const find = re => secs.find(s => re.test(s.title));
