@@ -79,6 +79,56 @@ test('a local commit added after the PR\'s head aborts and keeps the branch', ()
   assert.ok(fs.existsSync(path.join(dir, '.harness/work/42/handoff.md')));
 });
 
+// GitHub's "Update branch": the server adds a merge commit to the PR, so its head is ahead of the local tip.
+function updateBranchOnServer(originDir, { pullRef = true } = {}) {
+  const clone = tempDir('harness clone ');
+  git(clone, 'clone', '-q', originDir, '.');
+  git(clone, 'config', 'user.email', 'gh@example.com');
+  git(clone, 'config', 'user.name', 'GitHub');
+  git(clone, 'switch', '-q', 'main');
+  write(clone, 'base.txt', 'newer base\n');
+  commitAll(clone, 'base moved');
+  git(clone, 'push', '-q', 'origin', 'main');
+  git(clone, 'switch', '-q', 'feat/42-thing');
+  git(clone, 'merge', '-q', '--no-ff', '-m', 'Merge branch main into feat/42-thing', 'main');
+  git(clone, 'push', '-q', 'origin', 'feat/42-thing', ...(pullRef ? ['HEAD:refs/pull/7/head'] : []));
+  return git(clone, 'rev-parse', 'HEAD');
+}
+
+test('a branch GitHub updated closes: the PR\'s head contains the local tip (D28, #11 §20, BBH #196)', () => {
+  for (const how of ['merge', 'squash']) {
+    const { dir, originDir } = setup();
+    const prHead = updateBranchOnServer(originDir);
+    mergeOnServer(originDir, how);
+    const r = run('scripts/close.cjs', ['42'], { cwd: dir, env: fakeGh(dir, { number: 7, state: 'MERGED', mergedAt: 'x', headRefOid: prHead }) });
+    assert.strictEqual(r.code, 0, r.out);
+    assert.ok(!branchExists(dir, 'feat/42-thing'), how);
+  }
+});
+
+test('an updated branch with a local commit the PR lacks aborts and says which side has it (D28)', () => {
+  const { dir, originDir } = setup();
+  const prHead = updateBranchOnServer(originDir);
+  mergeOnServer(originDir, 'squash');
+  write(dir, 'extra.txt', 'only here\n');
+  commitAll(dir, 'local-only work');
+  const r = run('scripts/close.cjs', ['42'], { cwd: dir, env: fakeGh(dir, { number: 7, state: 'MERGED', mergedAt: 'x', headRefOid: prHead }) });
+  assert.strictEqual(r.code, 3, r.out);
+  assert.match(r.out, /The local branch has 1 commit\(s\) the PR did not/);
+  assert.ok(branchExists(dir, 'feat/42-thing'));
+  assert.ok(fs.existsSync(path.join(dir, '.harness/work/42/handoff.md')));
+});
+
+test('a PR head that can\'t be fetched proves nothing, so nothing is deleted (D28)', () => {
+  const { dir, originDir } = setup();
+  const prHead = updateBranchOnServer(originDir, { pullRef: false });
+  git(originDir, 'update-ref', '-d', 'refs/heads/feat/42-thing');
+  const r = run('scripts/close.cjs', ['42'], { cwd: dir, env: fakeGh(dir, { number: 7, state: 'MERGED', mergedAt: 'x', headRefOid: prHead }) });
+  assert.strictEqual(r.code, 3, r.out);
+  assert.match(r.out, /couldn't be fetched/);
+  assert.ok(branchExists(dir, 'feat/42-thing'));
+});
+
 for (const [name, dirty] of [
   ['an untracked file', d => write(d, 'new-file.txt', 'x')],
   ['an unstaged change', d => write(d, 'app.txt', 'edited\n')],

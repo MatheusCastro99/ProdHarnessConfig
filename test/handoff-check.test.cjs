@@ -43,6 +43,7 @@ none
 const plan = (over = {}) => {
   const f = { tier: 'Standard', phases: ['### 1. Add the thing\n- Files: src/a.cs\n- Change: add it\n- Check: check fast'], rejected: 'Caching in memory — loses data on restart', ...over };
   return `# Plan: #42 Add the thing · Tier: ${f.tier}
+Before review: none
 0. Invoke the \`build\` skill before anything else.
 ## Scope (decided at G1)
 Add the thing, nothing else.
@@ -144,7 +145,8 @@ test('a plan over 12k characters is valid with a warning; over 20k it is invalid
   const long = n => plan().replace('## Out of scope\n', `## Out of scope\n${'x'.repeat(n)}\n`);
   const warned = check(long(13000), ['--plan']);
   assert.strictEqual(warned.code, 0, warned.out);
-  assert.match(warned.out, /plan is valid \(warning: plan is \d+ characters, over the 12000 target/);
+  assert.match(warned.out, /plan is valid \(\d+ characters, over the 12000 target; no trim needed\)/, 'D28, #11 §1: #79 trimmed a valid plan');
+  assert.doesNotMatch(check(plan(), ['--plan']).out, /target/);
   const over = check(long(21000), ['--plan']);
   assert.strictEqual(over.code, 1);
   assert.match(over.out, /the budget is 20000/);
@@ -177,6 +179,9 @@ test('a Small-tier plan has exactly one sub-phase (D18)', () => {
   // A G2 fixes sub-phase that review appends (D26) doesn't count toward Small's one.
   const fixes = [two[0], '### 2. G2 fixes\n- Files: a\n- Change: fix 1\n- Check: check fast'];
   assert.strictEqual(check(plan({ tier: 'Small', phases: fixes }), ['--plan']).code, 0);
+  // Nor does scope the owner adds before the review (D28, #11 §38).
+  const added = [two[0], '### 2. Added scope\n- Files: a\n- Change: a label\n- Check: check fast'];
+  assert.strictEqual(check(plan({ tier: 'Small', phases: added }), ['--plan']).code, 0);
 });
 
 test('a sub-phase check must name a defined check, or give a reason for being manual (F14)', () => {
@@ -188,4 +193,58 @@ test('a sub-phase check must name a defined check, or give a reason for being ma
   assert.strictEqual(withReason.code, 0, withReason.out);
   const defined = check(plan({ phases: ['### 1. A\n- Files: a\n- Change: a\n- Check: check api-smoke'] }), ['--plan']);
   assert.strictEqual(defined.code, 0, defined.out);
+});
+
+test('a plan says what comes before the review (D28, #11 §27)', () => {
+  const missing = check(plan().replace('Before review: none\n', ''), ['--plan']);
+  assert.strictEqual(missing.code, 1);
+  assert.match(missing.out, /missing "Before review: none"/);
+  assert.strictEqual(check(plan().replace('Before review: none', 'Before review:'), ['--plan']).code, 1, 'an empty line is not an answer');
+  assert.strictEqual(check(plan().replace('Before review: none', 'Before review: run the eval with your key'), ['--plan']).code, 0);
+});
+
+// The fake for --ci also answers `api`: `api` maps a route's start to its output, or to null for a failure.
+const ciGh = (dir, { head = HEAD, checks = [{ name: 'build', state: 'SUCCESS', bucket: 'pass' }], api = {} } = {}) => ({ HARNESS_GH: write(dir, 'fake-gh.cjs', `
+  const [a, b] = process.argv.slice(2), checks = ${JSON.stringify(checks)}, api = ${JSON.stringify(api)};
+  if (a === 'api') {
+    const key = Object.keys(api).find(k => b.startsWith('repos/{owner}/{repo}/' + k));
+    if (!key || api[key] === 404) { console.error('gh: Not Found (HTTP 404)'); process.exit(1); }
+    if (api[key] === null) { console.error('gh: server error (HTTP 502)'); process.exit(1); }
+    process.stdout.write(JSON.stringify(api[key]));
+  } else if (b === 'checks') { process.stdout.write(JSON.stringify(checks)); if (checks.some(c => c.bucket !== 'pass')) process.exit(8); }
+  else process.stdout.write(JSON.stringify({ headRefOid: ${JSON.stringify(head)}, baseRefName: 'main' }));`) });
+
+const ci = (opts, sha = HEAD, config = CONFIG) => {
+  const dir = harnessRepo(config);
+  return run('scripts/handoff-check.cjs', ['--ci', '7', sha], { cwd: dir, env: ciGh(dir, opts) });
+};
+
+test('--ci binds the wait to the pushed commit and the required jobs (D28, #11 §15)', () => {
+  const upToDate = { 'compare/': 0 };
+  const ok = ci({ api: upToDate }, HEAD.slice(0, 8));
+  assert.strictEqual(ok.code, 0, ok.out);
+  assert.match(ok.out, /CI passed on a1b2c3d4, the PR's head; the branch is up to date with main/);
+  // GitHub dropped a push: the old head still shows its old, passing checks.
+  const dropped = ci({ head: 'f'.repeat(40), api: upToDate });
+  assert.strictEqual(dropped.code, 3, dropped.out);
+  assert.match(dropped.out, /REFUSED: the PR is at f{40}, not a1b2/);
+  for (const checks of [[{ name: 'lint', state: 'SUCCESS', bucket: 'pass' }], [{ name: 'build', state: 'PENDING', bucket: 'pending' }], []]) {
+    const r = ci({ checks, api: upToDate });
+    assert.strictEqual(r.code, 1, JSON.stringify(checks) + r.out);
+    assert.match(r.out, /not passing or not run on a1b2c3d\w+: build/);
+  }
+  const unnamed = ci({ api: upToDate }, HEAD, { ...CONFIG, requiredCiChecks: undefined });
+  assert.strictEqual(unnamed.code, 2, 'with no list, "passed" would be a claim about jobs nobody named');
+  for (const sha of ['', 'main']) assert.strictEqual(ci({ api: upToDate }, sha).code, 2, 'a branch name is not a commit');
+});
+
+test('--ci says whether a branch behind its base must catch up, and says so when it can\'t tell (D28, #11 §22)', () => {
+  const note = api => { const r = ci({ api }); assert.strictEqual(r.code, 0, r.out); return r.out; };
+  const classic = 'branches/main/protection';
+  assert.match(note({ 'compare/main...': 2, 'rules/branches/main': true }), /2 commit\(s\) behind main, and main requires an up-to-date branch/);
+  assert.match(note({ 'compare/': 2, 'rules/': false, [classic]: true }), /requires an up-to-date branch/, 'classic protection');
+  assert.match(note({ 'compare/': 2, 'rules/': false, [classic]: 404 }), /main doesn't require it to catch up/);
+  assert.match(note({ 'compare/': 2, 'rules/': null }), /couldn't read whether/);
+  assert.match(note({ 'compare/': 2, 'rules/': false, [classic]: null }), /couldn't read whether/);
+  assert.match(note({ 'compare/': null }), /couldn't compare the branch with main/);
 });

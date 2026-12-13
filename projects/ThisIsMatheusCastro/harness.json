@@ -4,6 +4,7 @@
     "fast mirrors CI's Lint, Typecheck and Unit tests jobs; Lint runs ESLint and Prettier's format:check, as CI does.",
     "full adds CI's Build job (next build).",
     "fileTools formats with Prettier, then lints with ESLint, each edited source file. *.md is Prettier-ignored in this repo.",
+    "ui (D28): how ui-check builds and serves one commit. Its env repeats playwright.config.ts: obviously fake, shape-only placeholders, so no service is called. Change both together.",
     "The default branch is main. production only changes through the promote PRs at launch phases; its ruleset (ProdProtection) guards it.",
     "docs: Docs/ (what and in what order), Harness_Config/Context/ (how: architecture, decisions, UI guidelines), the rules, the two project skills, and content/ (Markdown, Phase 3.1)."
   ],
@@ -30,6 +31,24 @@
     ]
   },
   "requiredCiChecks": ["Lint", "Typecheck", "Unit tests", "Build"],
+  "ui": {
+    "url": "http://localhost:3217",
+    "setup": [{ "run": ["npm", "ci", "--no-audit", "--no-fund"], "timeoutSec": 600 }],
+    "build": [{ "run": ["npm", "run", "build"], "timeoutSec": 600 }],
+    "start": [{ "run": ["npm", "run", "start", "--", "-p", "3217"] }],
+    "env": {
+      "DATABASE_URL": "postgresql://placeholder:placeholder@placeholder.invalid:5432/placeholder",
+      "UPSTASH_REDIS_REST_URL": "https://placeholder.invalid",
+      "UPSTASH_REDIS_REST_TOKEN": "placeholder-not-a-real-token",
+      "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "placeholder-not-a-real-key",
+      "TURNSTILE_SECRET_KEY": "placeholder-not-a-real-key",
+      "RESEND_API_KEY": "placeholder-not-a-real-key",
+      "ANTHROPIC_API_KEY": "placeholder-not-a-real-key",
+      "CONTACT_EMAIL_TO": "placeholder@example.com",
+      "NEXT_TELEMETRY_DISABLED": "1"
+    },
+    "block": ["https://challenges.cloudflare.com/**"]
+  },
   "fileTools": {
     "{app,components,lib}/**/*.{ts,tsx,js,jsx,mjs}": {
       "format": { "run": ["npx", "prettier", "--write", "{file}"], "timeoutSec": 60 },
