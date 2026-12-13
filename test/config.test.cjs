@@ -19,7 +19,7 @@ const frontmatter = text => {
 
 test('settings.json: valid JSON, every hook runs an existing script through node, every handler has a timeout', () => {
   const s = JSON.parse(read('settings.json'));
-  const events = { PostToolUse: 1, Stop: 1, PreToolUse: 2, SessionStart: 1 };
+  const events = { PostToolUse: 1, Stop: 1, PreToolUse: 1, SessionStart: 1 };
   for (const [event, n] of Object.entries(events)) {
     const handlers = s.hooks[event].flatMap(g => g.hooks);
     assert.strictEqual(handlers.length, n, event);
@@ -31,7 +31,7 @@ test('settings.json: valid JSON, every hook runs an existing script through node
       assert.ok(fs.existsSync(path.join(HARNESS, script)), `${script} exists`);
     }
   }
-  assert.strictEqual(s.model, 'opusplan', 'D12');
+  assert.strictEqual(s.model, 'opus', 'D28, #11 §16: the app has no opusplan, and the main session is Opus throughout');
   assert.strictEqual(s.effortLevel, 'high', 'D13');
   assert.strictEqual(s.env.CLAUDE_CODE_SUBAGENT_MODEL, 'sonnet', 'D14');
   assert.strictEqual(s.showClearContextOnPlanAccept, true, 'D3');
@@ -82,13 +82,14 @@ test('each skill has frontmatter and a body within 2.5k tokens (§5.2)', () => {
     const t = tokens(text);
     assert.ok(t <= 2500, `${s} ≈ ${t} tokens`);
   }
-  // Only the owner starts an issue, through /route; /route then starts scope, close or layout-epic itself (D27, #9 §1).
+  // Only the owner starts an issue, through /route; /route then starts scope or close itself (D27, #9 §1; D28, #11 §29).
   assert.strictEqual(frontmatter(read('skills/route/SKILL.md'))['disable-model-invocation'], 'true');
   for (const s of ['scope', 'close', 'layout-epic', 'build', 'review'])
     assert.strictEqual(frontmatter(read(`skills/${s}/SKILL.md`))['disable-model-invocation'], undefined, `${s} can be started by /route or the workflow`);
   const route = read('skills/route/SKILL.md');
-  for (const step of ['`/scope <n> [small]`', '`/scope <n> light`', '`/close <n> epic`', '`/layout-epic <n>`', '.harness/work/<n>/route.md'])
+  for (const step of ['`/scope <n> [small]`', '`/close <n> epic`', '.harness/work/<n>/route.md'])
     assert.ok(route.includes(step), `route names ${step}`);
+  for (const s of ['route', 'scope', 'build', 'review', 'close']) assert.doesNotMatch(read(`skills/${s}/SKILL.md`), /light lane|layout-epic|Lane:/i, `${s}: both left /route in D28`);
 });
 
 test('agents pin their models and can\'t edit files (D13, D14, §7.2)', () => {
@@ -176,8 +177,8 @@ test('a local edit to a project\'s installed harness.json is ported back here, w
   }
 });
 
-test('each project\'s own skills are docs, so the docs gate flags them (D21a, research/08)', () => {
-  // In #72 guardrails-review was given a line that went stale in #73, and the docs gate couldn't see it.
+test('each project\'s own skills are docs, so stale-docs flags them (D21a, research/08)', () => {
+  // In #72 guardrails-review was given a line that went stale in #73, and the docs list didn't name it.
   const { matchesGlob } = require('../harness/.claude/lib/harness.cjs');
   const harnessSkills = fs.readdirSync(path.join(HARNESS, 'skills'));
   let checked = 0; // a project may have no skills of its own yet (ThisIsMatheusCastro at install)
@@ -206,7 +207,7 @@ test('on the Small tier the fork writes a handoff and the main session runs revi
   assert.ok(exit.startsWith('5. **Handoff, on both tiers:**'), 'the handoff step is not Standard-only');
   assert.doesNotMatch(build, /no handoff file/i);
   assert.ok(exit.includes("Don't run `review` yourself"));
-  assert.ok(exit.includes('MAIN SESSION: run the review skill for #<n> now (Small tier, this session).'));
+  assert.ok(exit.includes('MAIN SESSION: run the review skill for #<n> now, in this session.'), 'one line for both tiers (D28)');
   const review = read('skills/review/SKILL.md');
   const step1 = review.slice(review.indexOf('## 1.'), review.indexOf('## 2.'));
   assert.ok(step1.includes('**Both tiers:**') && step1.includes('--verify-head'), 'Small binds the review to the handoff SHA too');
@@ -269,21 +270,16 @@ test('D26: scope plans what G1 adds, asks less, and drafts before planning (rese
     assert.ok(scope.includes(s), `E6: ${s}`);
 });
 
-test('D27: build and review: amend condenses, CI that never starts, no UI in the builder, review in the build\'s session, G2 fixes by size, quoted wording, a narrow ui-check, close fresh (#9 §2, §3, §6, §14, §16, §23, §24, §26, §28, §29)', () => {
+test('D27: build and review: amend condenses, CI that never starts, no UI in the builder, G2 fixes by size, quoted wording (#9 §2, §3, §6, §14, §16, §23, §26)', () => {
   const build = read('skills/build/SKILL.md'), review = read('skills/review/SKILL.md');
   assert.ok(review.includes('condense the done sub-phases to their commits') && review.indexOf('condense the done') < review.indexOf('Validate it with'), '§2: review condenses before --plan (G2 finding 1)');
   assert.ok(build.includes('**If the required jobs haven\'t started 10 minutes after the push**'), '§6: #52\'s stuck CI');
   assert.ok(build.includes('each wait stays within the cache\'s lifetime') && build.includes('Never close, reopen or re-run'), '§6: #52\'s 7–10 minute polls');
   assert.ok(!build.includes('--record'), 'X6: no stale-docs.md');
   assert.ok(build.includes('no screenshots, browser pane, emulator or UIAutomation'), '§8 and §23');
-  assert.ok(build.includes('run `/model opus`, then `/review <n>`, in this same session, with no `/clear`'), '§29');
-  assert.ok(review.includes('stop and ask the owner to run `/model opus`'), 'G2 stays on Opus: opusplan runs the cleared session on Sonnet');
   assert.ok(review.includes('code fixes of a few lines in one or two files') && review.includes('multi-file code fixes'), '§26');
   assert.ok(review.includes('quoted in full inside its decision') && review.includes('committed in this PR, word for word'), '§14 and §16');
-  assert.ok(review.includes('rewrite the handoff\'s `PR head` line, and run `handoff-check … --verify-head`'), '§3, with E5\'s by-name check');
   assert.ok(read('CLAUDE.md').includes('rewrite the handoff\'s `PR head` line and run `handoff-check … --verify-head`'), '§3: beside the MAIN SESSION line');
-  assert.ok(review.includes('brief `ui-check` narrow too'), '§24');
-  assert.ok(review.includes('`/clear` and `/close <n>`, in a fresh session'), '§28');
 });
 
 test('D27: bash-guard is wired; close keeps Auto-fix off and needs no earlier context; the template names the runtime and the background rule (#9 §11, §25, §28)', () => {
@@ -302,9 +298,6 @@ test('D27: scope checks what lies outside the repo, rules against the red-team s
   assert.ok(scope.includes('It is also checked against the project\'s red-team skill'), '§15: #66 and #67\'s bubble rule');
   assert.ok(scope.includes('removing one the code no longer uses, when the dependency graph\'s diff shows nothing else moving'), '§21: BBH #169');
   assert.ok(scope.includes('**Name what `ui-check` covers:**'), '§27: UI runs cost $11.14 against $5.16 (research/16)');
-  // §17's light lane, with the steps the forked build would have taken (G2 finding 5).
-  assert.ok(scope.includes('`Tier: Small · Lane: light`') && scope.includes('offer it at G1 when the plan turns out that small'), '§17');
-  assert.ok(scope.includes('never the default branch') && scope.includes('turns Auto-fix off for it') && scope.includes('`gh pr ready`'), '§17: branch, Auto-fix, ready');
   assert.ok(scope.includes('If `/route` started this session\'s scope, don\'t send it back'), '§1: no route ping-pong');
 });
 
@@ -321,7 +314,7 @@ test('D26: G2 fixes are built by the forked builder, and Auto-fix stays off (res
   const review = read('skills/review/SKILL.md');
   const step5 = review.slice(review.indexOf('## 5.'), review.indexOf('## Never'));
   // E1: on D25 the review session made its fixes on Opus at 120–200k (#27 $2.09, #155 $4.75).
-  assert.ok(step5.includes('Append `### <k>. G2 fixes`') && step5.includes('invoke the `build` skill with `<n> amend`'));
+  assert.ok(step5.includes('append `### <k>. G2 fixes`') && step5.includes('invoke the `build` skill with `<n> amend`'));
   assert.ok(step5.includes('Rename `handoff.md` to `handoff-<k>.md`'), 'the finish guard waits for a new handoff');
   const build = read('skills/build/SKILL.md');
   assert.ok(build.includes('MAIN SESSION: run the narrow re-review for #<n> (review step 5).'));
@@ -353,7 +346,7 @@ test('vendored skills are pinned, licensed and kept out of docs (D24)', () => {
   }
 });
 
-test('D25 and D26: the UI check runs on its own agent on safe data, the tier comes from the plan, and the owner answers by number (research/11)', () => {
+test('D25 and D26: the UI check runs on its own agent on safe data, and the owner answers by number (research/11)', () => {
   const claude = read('CLAUDE.md'), workflow = claude.split('## Workflow')[1].split('\n## ')[0];
   // C1: #149 and #151 ran the UI check in the Opus main session ($1.42 and $2.73), and #151 wrote to the owner's data.
   // D26 (E7) then moved it out of the builder too: it took #140's builder to 259k and #34's to 222k.
@@ -372,18 +365,64 @@ test('D25 and D26: the UI check runs on its own agent on safe data, the tier com
   assert.ok(read('agents/ui-check.md').includes("**Never write to the owner's data,**"));
   // D27 (#9 §23, §24, §27): the UI tree first, screenshots to files, a budget, the plan's scope, a narrow re-check.
   const uiAgent = read('agents/ui-check.md');
-  for (const s of ['**Read the UI tree and measurements first**', '**Screenshots go to files, not into your context.**', 'at most 3 per check', 'Check those, and no more', '**narrow re-check**', 'Images read: <n>'])
+  for (const s of ['**Read the UI tree and measurements first**', '**Screenshots go to files, not into your context.**', '3 for each `Check:` line', 'Check those, and no more', '**narrow re-check**', 'Images read: <n> of <total>'])
     assert.ok(uiAgent.includes(s), s);
-  // C2: on all 3 Small runs the fork ended with Standard's line; the plan's tier now decides on both sides.
-  const step6 = build.slice(build.indexOf('6. **Then stop.'), build.indexOf('## Never'));
-  assert.ok(step6.includes("Take the tier from the plan's first line (`Tier: Standard` or `Tier: Small`) and end with that tier's line only (D25)."));
-  assert.ok(workflow.includes("the approved plan's tier decides, not the fork's reply."));
-  assert.ok(scope.includes("The approved plan's tier decides, not the fork's reply (D25)."));
   // C3: on 5 of 5 Standard runs "continue <n>" read before building; on #139 it waited for a go.
   assert.ok(workflow.includes('"continue <n>" means: invoke `build` for <n> at once.'));
   // C4's required frontend-design line was removed in D27 (#9 §30 X4); C5: #149 kept Small after 5 decisions.
   assert.ok(!scope.includes('frontend-design: used for'));
   assert.ok(scope.includes('**Then check the tier again (D25),**'));
   // C8: on #139 a follow-up question went unanswered and had to be asked again.
-  assert.ok(review.includes('### Decisions for you') && review.includes('**Number every open decision under "Decisions for you" (D25)**'));
+  // D28 (#11 §19): #115's separate numbering gave a finding and its decision two numbers.
+  assert.ok(review.includes('### Decisions for you') && review.includes('a finding\'s under the finding\'s number, any other under a letter'));
+});
+
+test('D28: the review starts by itself unless the plan names an owner step (#11 §27, §16, §30)', () => {
+  const scope = read('skills/scope/SKILL.md'), build = read('skills/build/SKILL.md'), review = read('skills/review/SKILL.md'), claude = read('CLAUDE.md');
+  const line = 'Before review: none | <the step only the owner can do>';
+  assert.ok(scope.match(/```markdown\r?\n([\s\S]*?)```/)[1].includes(line), 'the line handoff-check asks for is in the template');
+  const step6 = build.slice(build.indexOf('6. **Then stop.'), build.indexOf('## Never'));
+  for (const s of ['**`none`:**', '**A step:**', '**No such line:**']) assert.ok(step6.includes(s), s);
+  assert.ok(claude.includes('It starts by itself when the plan says `Before review: none`'));
+  for (const [name, text] of Object.entries({ scope, build, review, claude })) assert.doesNotMatch(text, /\/model opus|opusplan/, name);
+  assert.ok(review.includes('their step before the review went to a second round, or they pasted a full log'), 'a trigger the session can see, not a token count');
+  assert.ok(claude.includes('### <k>. Added scope') && build.includes('`Added scope`'), '§38: the same name on both sides, which handoff-check exempts');
+});
+
+test('D28: after G2, one CI wait, and a re-review only where a fix can do harm (#11 §9, §15, §31, §42)', () => {
+  const review = read('skills/review/SKILL.md'), step5 = review.slice(review.indexOf('## 5.'), review.indexOf('## Never'));
+  assert.ok(step5.includes('**Decide where each approved item goes before building any of them') && step5.includes('any new scope the owner adds, whatever its size'));
+  assert.ok(step5.includes('handoff-check.cjs --ci <pr>') && step5.includes("Don't rewrite the handoff"));
+  for (const s of ['after `build <n> amend`', 'scored 7 or more, is blocking, or has no score', 'scored 6 or under and none is blocking', 'only doc and rule text'])
+    assert.ok(step5.includes(s), s);
+  assert.ok(step5.includes('**`ui-check` re-runs narrow in two cases only:**'));
+  assert.ok(step5.includes('stale-docs.cjs --staged'), '§28: what replaced the hook, for code committed here');
+});
+
+test('D28: no step is left for a /close that has none (#11 §11, §24, §32)', () => {
+  const scope = read('skills/scope/SKILL.md'), review = read('skills/review/SKILL.md'), close = read('skills/close/SKILL.md'), build = read('skills/build/SKILL.md');
+  for (const [name, text] of Object.entries({ scope, review })) assert.ok(text.includes('`/close` has no docs step outside an Epic close'), name);
+  assert.ok(scope.includes('## Launch (run by /close <n>)') && build.includes("**A `## Launch` section isn't yours:**"));
+  const launch = close.indexOf('**A launch comes first'), script = close.indexOf('node .claude/scripts/close.cjs');
+  assert.ok(launch > 0 && launch < script, 'the script deletes the plan, so the launch runs before it');
+  assert.ok(close.includes("it doesn't approve them"), 'a planned promotion still needs the owner\'s yes');
+  assert.ok(review.includes('within the hour') && review.includes('a trial'));
+});
+
+test('D28: ui-check uses the kit and keeps its files in its scratch area (#11 §5, §25, §40)', () => {
+  const ui = read('agents/ui-check.md'), review = read('skills/review/SKILL.md');
+  for (const s of ['node .claude/scripts/ui-kit.cjs up <sha>', '.claude/scripts/ui-page.cjs', '**Keep every file you make inside your scratch area', "report its path; don't delete it"]) assert.ok(ui.includes(s), s);
+  assert.ok(review.includes('image total: 3 for each `Check:` line') && review.includes('any file it reports outside its scratch area'));
+  assert.ok(JSON.parse(read('settings.json')).permissions.allow.includes('Bash(node .claude/scripts/ui-kit.cjs *)'));
+  // The site's kit stands in for playwright.config.ts's fake settings; a real one must never get in.
+  const site = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'projects', 'ThisIsMatheusCastro', 'harness.json'), 'utf8')).ui;
+  for (const [k, v] of Object.entries(site.env)) assert.match(v, /placeholder|^1$/, k);
+});
+
+test('D28: decisions in one reply, tested fixes, and standard terms (#11 §8, §23, §39)', () => {
+  const scope = read('skills/scope/SKILL.md');
+  assert.ok(scope.includes('More go in one numbered message') && scope.includes('never take it as a yes'));
+  assert.ok(read('skills/route/SKILL.md').includes('Recommend only a fix you tested, or mark it "untested"') && scope.includes("hasn't been run"));
+  assert.ok(scope.includes("say not to take it: the plan isn't saved"), '§33');
+  assert.ok(read('CLAUDE.md').includes('10. Write to the owner in precise technical terms:'));
 });

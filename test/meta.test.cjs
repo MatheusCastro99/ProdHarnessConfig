@@ -77,6 +77,7 @@ test('run headings and candidate statuses', () => {
   assert.deepStrictEqual(runHeading('InvoiceMe #186: migrate (Standard), PR #196'), { repo: 'InvoiceMe', issue: 186, tier: 'Standard', trial: null, pr: 196 });
   assert.strictEqual(runHeading('TIMC #92: Fix the flaky `chat.spec.ts:214` (Small), PR #94').tier, 'Small');
   assert.strictEqual(candidateStatus('| R1 | x | y. Withdrawn by the owner |'), 'dropped');
+  assert.strictEqual(candidateStatus('| R1 | x | y. Closed by the owner after #109, with no harness change |'), 'closed', 'D28, #11 §41');
   assert.strictEqual(candidateStatus('| R1 | x | y |'), 'open');
 });
 
@@ -104,6 +105,7 @@ test('stats gives medians by group, block and project, and keeps trials apart', 
   assert.strictEqual(s.groups['Standard (UI) [terminal]'].runs, 1);
   assert.strictEqual(s.prevGroups['Standard (UI)'].cost, 11);
   assert.strictEqual(s.byProject['A · Standard (UI)'].cost, 15);
+  assert.strictEqual(s.prevByProject['A · Standard (UI)'].cost, 11, 'the version before, by project too (D28)');
   assert.strictEqual(s.runs.length, 5);
 });
 

@@ -26,7 +26,8 @@ Every command in the file has the same shape:
 | `checks` | yes | Named lists of commands. `fast` and `full` are required; add any others a plan can name (`check api-test`) | `check.cjs`, the check gate, plans |
 | `requiredCiChecks` | no | The CI check names a merge needs, matching the default branch's ruleset. With it, a READY handoff must say CI passed, and `--verify-head` checks that each named job ran and passed on the head | `handoff-check.cjs`, `build` |
 | `fileTools` | no | `{ "<glob>": { "format"?: <command>, "lint"?: <command> } }`. Each command contains `{file}`, which becomes the edited file's path. The first matching glob wins | the file-check hook (H1) |
-| `docs` | no | Globs for every file that counts as documentation | `stale-docs.cjs`, the docs gate |
+| `ui` | no | How to install, build and start a web app at one commit, on throwaway data: see [below](#ui) | `ui-kit.cjs`, `ui-page.cjs` |
+| `docs` | no | Globs for every file that counts as documentation | `stale-docs.cjs` |
 | `docmap` | no | `{ "<code glob>": ["<doc>", …] }`: links a doc to code that it describes without naming a path | `stale-docs.cjs` |
 | `notes` | no | Free text for humans. Nothing reads it | — |
 
@@ -35,6 +36,30 @@ Every command in the file has the same shape:
 - **`fast`** runs at every stop while an issue is active, so keep it to seconds or a minute or two: lint, a compile, the quick unit tests. Mirror CI's quick steps.
 - **`full`** runs once before the push. Mirror CI's required jobs as closely as the machine allows. If a required job can't run locally (BabyBuddyHelper's MAUI build), leave it to CI and say so in `notes`.
 - **Named checks** give plans automated observables: `api-test`, `api-load`. A plan's sub-phase names one as its check.
+
+## `ui`
+
+For a web app, `ui` lets `ui-check` run the commit under review without building its own setup (D28). ThisIsMatheusCastro's, abridged:
+
+```json
+"ui": {
+  "url": "http://localhost:3217",
+  "setup": [{ "run": ["npm", "ci"], "timeoutSec": 600 }],
+  "build": [{ "run": ["npm", "run", "build"], "timeoutSec": 600 }],
+  "start": [{ "run": ["npm", "run", "start", "--", "-p", "3217"] }],
+  "env": { "DATABASE_URL": "postgresql://placeholder:placeholder@placeholder.invalid:5432/placeholder" },
+  "block": ["https://challenges.cloudflare.com/**"]
+}
+```
+
+- **`url`** (required) is a local address with a port. Use a port nothing else uses: an address that already answers is refused.
+- **`start`** (required) lists the servers, all started together. The kit waits up to 2 minutes for `url` to answer.
+- **`setup`** runs on the first use, and again when a lock file changed. **`build`** runs once per commit.
+- **`env`** is added to each command's environment. It is committed, so it holds only obvious placeholders, never a real key or address.
+- **`block`** lists URL globs the Playwright helper refuses to load, such as a third-party widget.
+- **The data must be throwaway:** a placeholder address, or an in-memory database a `start` command brings up. The kit runs what the file says, and can't tell the owner's database from a test one.
+
+Without the field, `ui-check` starts the app as the project's `CLAUDE.md` says.
 
 ## Two examples
 

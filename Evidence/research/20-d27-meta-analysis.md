@@ -564,3 +564,39 @@ Changes 1 to 16 are written out as sections 27 to 42 of the issue. The rest need
 **What change 16 covers.** The question to the owner said the re-review after low-priority code fixes had found nothing in nine runs. Nine is the count for every session code fix with no blocking finding. Only five of those runs had nothing but Low code fixes (TIMC #97, #101, #105 and #109, and IM #153; $1.12 of red-team). §42 is written for those five, with Low as the red-team's own scale has it, 6 or under. The owner confirmed that rule with the corrected count.
 
 **Next:** the taken sections go to ProdHarnessConfig#11 at the owner's word. Building D28 is a separate step.
+
+## 13. Added when D28 was built (2026-12-13)
+
+**`docs-gate` was removed, on the count #11 §28 asked for.** Since 2026-11-23, the three projects' `hooks.log` files hold 119 reports (TIMC 84, IM 24, BBH 11). 37 came in a main session; the rest came in a build, which had just run the same script itself. A flagged doc was edited after 12 of them, all on TIMC. Each of those edits followed a G2 answer, an owner's decision or a red-team finding, not the report.
+
+**`check-gate`'s repeat run was dropped, on the count #11 §35 asked for.** The gate ran 102 times (TIMC 67, IM 19, BBH 16) and never failed. 63 of those runs (43, 12 and 8) came after a passed `full` with no logged edit since, about 20 minutes in all. The gate now skips a tree that a passed `full` proved, when `full` runs every `fast` command. That holds on TIMC and IM. BBH's `full` builds another configuration, so its repeat stays. In the same period `finish-guard` let 48 builds through and sent none back, `file-check` reported 2 lint failures, and `bash-guard` denied 6 commands.
+
+**What the harness's own steps cost,** by `trail.cjs mechanics`. A call is priced whole, its context included, and counts once.
+
+| Step | D26, 34 runs, $291.66 | D27, 33 runs, $344.02 |
+|---|---|---|
+| Waiting for CI | $4.21 (1.4%) | $6.75 (2.0%) |
+| Writing and checking the plan and the handoff | $23.41 (8.0%) | $23.73 (6.9%) |
+| The `stale-docs` list | $6.03 (2.1%) | $2.45 (0.7%) |
+| The close script | $3.30 (1.1%) | $7.12 (2.1%) |
+| Auto-fix off | $0.77 (0.3%) | $1.24 (0.4%) |
+| Plan and handoff comments | $3.33 (1.1%) | $4.71 (1.4%) |
+| Marking the PR ready | $1.37 (0.5%) | $1.87 (0.5%) |
+| Each session's first call | $14.68 (5.0%) | $15.58 (4.5%) |
+
+Some of these calls also do the run's own work, so the table is an upper bound. The plan and the handoff cost the most of the steps it lists.
+
+**The weight target was missed.** D28 is about 114,700 characters before the `ui-check` kit's own code, against D27's 110,857 and the estimate of 107,300. Removing the hook and the light lane took out about 6,000. The estimates were low for the rest, mostly `handoff-check --ci`, the close's containment proof and the review's rules for what follows G2. The kit adds about 17,400. No agent and no hook was added, and there is one hook fewer.
+
+**The kit, tried on a clone of TIMC:** 61 seconds from nothing to a served build at a given commit (install, build, start), and 4 seconds to bring the same build back. IM has no `ui` field yet. Its app needs an in-memory database, a stand-in sign-in service and seed data started together, and that script belongs in IM's repository.
+
+**Standard-tier medians for the README,** which shows one column per version:
+
+| | Runs | Cost | Main peak | Owner turns | Lines added |
+|---|---|---|---|---|---|
+| D26, every Standard run | 21 | $8.67 | 152k | 9 | 423 |
+| D27, in the app | 14 | $11.54 | 159k | 9.5 | 506 |
+| D27, in the terminal | 5 | $14.39 | 177k | 17 | 1,439 |
+| D27, both | 19 | $13.76 | 160k | 13 | 616 |
+
+The README gave D26's median as $9.64 over 20 runs. One more Standard run finished after that count.

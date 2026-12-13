@@ -133,3 +133,55 @@ test('malformed hook input doesn\'t stop the gate from working', () => {
   const r = run('hooks/check-gate.cjs', [], { cwd: dir, input: 'not json' });
   assert.strictEqual(JSON.parse(r.stdout).decision, 'block');
 });
+
+// D28, #11 §35: on D27 the gate ran `fast` again after 63 passed `full` runs, and never failed.
+const withFull = (dir, full) => {
+  const f = path.join(dir, '.claude/harness.json'), cfg = JSON.parse(fs.readFileSync(f, 'utf8'));
+  cfg.checks.full = full(cfg.checks.fast);
+  fs.writeFileSync(f, JSON.stringify(cfg));
+};
+const full = (dir, args = ['full'], env = {}) => run('scripts/check.cjs', args, { cwd: dir, env });
+
+test('a passed full that ran every fast command clears the gate for that tree only (D28)', () => {
+  const { dir, runs } = repo();
+  withFull(dir, fast => fast);
+  assert.strictEqual(full(dir).code, 0);
+  assert.strictEqual(runs(), 1);
+  assert.strictEqual(stop(dir).stdout, '');
+  assert.strictEqual(runs(), 1, 'the gate has nothing left to prove');
+  write(dir, 'src/a.txt', 'changed after full');
+  stop(dir);
+  assert.strictEqual(runs(), 2, 'a later edit still runs the gate');
+});
+
+test('the gate still runs after a full that proves less than fast (D28)', () => {
+  const script = code => [{ run: [process.execPath, write(tempDir('harness scripts '), 'x.cjs', code)] }];
+  const other = script(''), passes = r => assert.strictEqual(r.code, 0, r.out);
+  const cases = {
+    'a full without the fast command (BabyBuddyHelper)': d => { withFull(d, () => other); passes(full(d)); },
+    'a fast command run from another folder': d => { withFull(d, fast => [{ ...fast[0], cwd: 'src' }]); passes(full(d)); },
+    'a failed full': d => { withFull(d, fast => [...fast, ...script('process.exit(1)')]); assert.strictEqual(full(d).code, 1); },
+    'one command of full': d => { withFull(d, fast => fast); passes(full(d, ['full', '--index', '0'])); },
+    'a full that changed the tree': d => { withFull(d, fast => [...fast, ...script('require("fs").writeFileSync("made-by-full.txt", "x")')]); passes(full(d)); assert.ok(fs.existsSync(path.join(d, 'made-by-full.txt'))); },
+  };
+  for (const [name, act] of Object.entries(cases)) {
+    const { dir, runs } = repo();
+    act(dir);
+    const before = runs();
+    stop(dir);
+    assert.strictEqual(runs(), before + 1, name);
+  }
+});
+
+test('a passed full after failures still lets the gate clear its count and BLOCKED (D28)', () => {
+  const { dir } = repo();
+  withFull(dir, fast => fast);
+  write(dir, 'FAIL', '');
+  for (const v of ['1', '2', '3']) { write(dir, 'src/a.txt', v); stop(dir); }
+  const blocked = path.join(dir, '.harness/work/42/BLOCKED');
+  assert.ok(fs.existsSync(blocked));
+  fs.rmSync(path.join(dir, 'FAIL'));
+  assert.strictEqual(full(dir).code, 0);
+  assert.strictEqual(stop(dir).stdout, '');
+  assert.ok(!fs.existsSync(blocked));
+});

@@ -46,8 +46,9 @@ Create `projects/<YourProject>/harness.json`. Every field is in [Docs/04](../Doc
 2. **`checks.fast`:** what should pass every time Claude stops, such as lint, a compile and quick tests. Keep it under a couple of minutes.
 3. **`checks.full`:** what CI's required jobs run, as far as your machine can run them.
 4. **`requiredCiChecks`:** the check names from the ruleset.
-5. **`docs`:** globs for your documentation, so the docs gate can flag docs a change makes wrong.
+5. **`docs`:** globs for your documentation, so the harness can flag docs a change makes wrong.
 6. **`fileTools`:** a linter or formatter per file glob, if you have one per-file.
+7. **`ui`:** for a web app, how to build and start it on throwaway data, so the UI check can run the commit under review ([Docs/04](../Docs/04-harness-json.md#ui)). Optional.
 
 Try the checks before installing anything. From your project's root, point the runner at the file:
 
@@ -104,7 +105,7 @@ What the installer does in each case is in [Docs/05](../Docs/05-installer.md).
 Before the first real issue:
 - [ ] `node .claude/scripts/check.cjs full` passes.
 - [ ] In a fresh Claude Code session, `/context` shows the starting context. The harness was tuned to start under about 85k tokens; a long `CLAUDE.md` or many enabled plugins push it up. `settings.json` turns off a few plugins that weren't needed; adjust `enabledPlugins` for yours.
-- [ ] The hooks fire. The lint hook is silent when a file is clean, so make a throwaway edit that breaks a `fileTools` linter's rule and watch Claude get the error, then revert it. With no `fileTools`, have Claude make a throwaway commit on a scratch branch and look for a `docs-gate` line in `.harness/work/hooks.log`, where every hook logs what it did.
+- [ ] The hooks fire. The lint hook is silent when a file is clean, so make a throwaway edit that breaks a `fileTools` linter's rule and watch Claude get the error, then revert it. With no `fileTools`, ask Claude to run `cat > scratch.txt` with nothing else: the Bash guard should deny it. Each hook that acts logs a line in `.harness/work/hooks.log`.
 
 ## 8. Your first issue
 
@@ -113,16 +114,16 @@ Pick a real but modest issue: a few files, with no schema or auth change.
 1. **Route and plan.** In Claude Code, run `/route <n>`.
    - It reads the issue and picks a route. For most issues that is "scope now": it starts `/scope <n>` itself. If the issue needs a draft, an audit or a diagnosis first, it runs that and tells you when to `/clear` and plan.
    - `/scope` surveys the code and asks its open questions together, each with a recommendation.
-   - Answer them. It then writes the plan and shows it to you. This is **G1**: read the plan in full, edit it if you like, and approve it.
+   - Answer them. One asks whether something only you can do comes before the review, such as a check on your phone. It then writes the plan and shows it to you. This is **G1**: read the plan in full, edit it if you like, and approve it.
 2. **Build.** Run `/clear`, then send `continue <n>`.
    - The build runs forked on Sonnet. It posts the plan to the issue, commits one sub-phase at a time, opens a draft PR, waits for CI and writes the handoff.
    - It may stop with a `QUESTION:` line; answer it and it resumes.
    - If its reply has a `MAIN SESSION:` line, the main session acts on it, for example turning off PR monitoring.
-3. **Review.** In the same session, run `/review <n>` (switch to Opus with `/model opus` if the session isn't on it).
-   - The red-team reviews the PR at the handed-off commit. You get one report, with every decision numbered. This is **G2**.
-   - Reply with your decisions ("1 fix, 2 decline"). It applies the fixes, re-reviews once and marks the PR ready.
+3. **Review.** It starts by itself in the same session when the build returns. If the plan names a step for you first, the session asks for it and waits.
+   - The red-team reviews the PR at the handed-off commit. You get one report, with every decision under a number or a letter. This is **G2**.
+   - Reply with your decisions ("1 fix, 2 decline"). It applies the fixes, re-reviews them once when they call for it, and marks the PR ready.
 4. **Merge** it yourself.
-5. **Close.** Run `/clear`, then `/close <n>`. It deletes the merged branch and the issue's working files, and condenses the memory notes.
+5. **Close.** Run `/close <n>`: in the same session if you merged within the hour, after `/clear` if it was later. It deletes the merged branch and the issue's working files, and condenses the memory notes.
 
 For a one-sub-phase issue, `/route <n> small` runs all of this in one session, with the same two gates. The criteria are in [Docs/01](../Docs/01-workflow.md#tiers).
 
@@ -141,8 +142,8 @@ Pull the newer ProdHarnessConfig, then run the same two commands: a dry run, the
 |---|---|---|
 | `[harness check-gate] fast checks failed (attempt n/3)` | Claude tried to stop with a failing fast check | Nothing; it's sent back to fix it |
 | `#<n> is BLOCKED` | Fast checks failed 3 times in a row; `.harness/work/<n>/BLOCKED` says which | Decide: amend the plan, resume in a fresh Opus session, or stop. A passing fast check clears it |
-| `[harness docs-gate] this commit may leave … doc(s) stale` | A changed file is named in a doc (a report; the commit went through) | Update any doc that is now wrong in the next commit; list the ones still accurate under the handoff's Docs |
 | `[harness bash-guard] … would wait on stdin forever` | A `cat > file` with nothing to read | Nothing; Claude writes the file another way |
 | `/review` refuses with exit 3 | The handoff is BLOCKED, or the PR head moved after the handoff | Don't push after the handoff; if a push happened, the build has to hand off again |
+| `[harness ui-kit] REFUSED: something else already answers …` | Another server is on the `ui` address | Stop it, or give `ui` a port nothing else uses |
 | The installer says `BLOCKED` (exit 3) | Conflicts, local edits or a dirty tree | Read the listed files; use `--replace`, `--force` or commit first, as it says |
-| `close.cjs` aborts (exit 3) | The PR isn't merged, the tree is dirty, or the branch tip isn't the merged head | Nothing was deleted; sort out the named cause by hand |
+| `close.cjs` aborts (exit 3) | The PR isn't merged, the tree is dirty, or the local branch has a commit the merged PR never had | Nothing was deleted; sort out the named cause by hand |

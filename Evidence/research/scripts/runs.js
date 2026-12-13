@@ -163,6 +163,9 @@ const r2 = n => Math.round(n * 100) / 100;
 const median = xs => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : NaN; };
 const sum = (p, keys) => keys.reduce((x, k) => x + (p[k] ? p[k].cost : 0), 0);
 
+// `ui-check`'s share of the `ui` group; the rest is other browser work (D28, #11 §41).
+const uiCheckCost = p => sum(p, Object.keys(p).filter(k => /(^|\/)ui-check(:ui)?$/.test(k)));
+
 // Named groups for the tables. Each key of `parts` falls in exactly one.
 function groups(p) {
   const keys = Object.keys(p), pick = re => keys.filter(k => re.test(k));
@@ -194,7 +197,7 @@ function main() {
     console.log(JSON.stringify(rows.map(({ run, total, extra, parts, mainPeak, over200, starts, images, models, modelChanged }) => ({
       issue: run.issue, repo: run.repo, config: run.config, trial: run.trial || null, tier: run.tier || null, kind: run.kind, ui: run.ui ?? null,
       models, modelChanged, images,
-      diff: run.diff || null, recorded: run.recorded, total: r2(total), extra: r2(extra), groups: Object.fromEntries(Object.entries(groups(parts)).map(([k, v]) => [k, r2(v)])),
+      diff: run.diff || null, recorded: run.recorded, total: r2(total), extra: r2(extra), groups: Object.fromEntries(Object.entries(groups(parts)).map(([k, v]) => [k, r2(v)])), uiCheck: r2(uiCheckCost(parts)),
       parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, { cost: r2(v.cost), calls: v.calls, peak: Math.round(v.peak / 1e3) }])),
       mainPeak: Math.round(mainPeak / 1e3), over200, starts: starts.map(s => Math.round(s / 1e3)),
     })), null, 1));
@@ -220,4 +223,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { calls, tagMain, markUi, priceRun, groups, groupKey, median, PRICE, price, ctx, imageCount };
+module.exports = { calls, tagMain, markUi, priceRun, groups, uiCheckCost, groupKey, median, PRICE, price, ctx, imageCount };
