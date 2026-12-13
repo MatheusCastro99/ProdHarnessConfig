@@ -15,7 +15,8 @@
     "D25": "D25: the meta-analysis fixes (research/11 §12)",
     "D24/D25": "Plan and build on D24's files (the checkout was on a branch from before D25), review and close on D25's (research/12)",
     "D26": "D26: the D25 meta-analysis fixes (research/13 §9–10, ProdHarnessConfig#4)",
-    "D27": "D27: the D26 meta-analyses' changes and removals (research/16–18, ProdHarnessConfig#9)"
+    "D27": "D27: the D26 meta-analyses' changes and removals (research/16–18, ProdHarnessConfig#9)",
+    "D28": "D28: the D27 meta-analysis's removals and changes (research/20, ProdHarnessConfig#11)"
   },
   "trials": {
     "sonnet-main": "Sonnet in the main session, Small issues first (#9 §18)",
@@ -23,10 +24,12 @@
     "d6-off": "The Artifact tool and the unused connectors off (#9 §31, R15-7)"
   },
   "targets": {
-    "Standard (code)": "median ≤ $7.49 and ≤ 7 owner turns",
-    "Standard (UI)": "set from D27's first UI runs; until then, beat D26's $11.14",
-    "Small": "≤ 6 owner turns",
-    "Main session": "peak ≤ 200k"
+    "Standard (UI)": "median < $12.80 and < 11 owner turns",
+    "Standard (code)": "median < $10.77 and < 12.5 turns, read beside $7.49",
+    "Small (code)": "median < $7.81 and ≤ 6 turns",
+    "Small (docs)": "median ≤ $6.11 and ≤ 4.5 turns",
+    "Harness's off-path turns": "≤ 1 a run, and fewer in all than D27's 22 to 25",
+    "Main session": "none over 200k from a harness cause"
   },
   "runs": [
     { "issue": 38, "repo": "BabyBuddyHelper", "config": "baseline", "kind": "code", "pr": 70, "diff": [14, 233, 55], "diffNote": "PR also closed #39", "recorded": { "cost": 7.59, "turns": 13 }, "source": "research/02", "sessions": [{ "id": "928728bf" }] },

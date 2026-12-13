@@ -41,7 +41,7 @@ function runHeading(h) {
 function candidateStatus(row) {
   if (/Taken by the owner/i.test(row)) return 'taken';
   if (/\b(withdrawn|dropped|declined by the owner|not taken)\b/i.test(row)) return 'dropped';
-  if (/Closed by R\d+-\d+/.test(row)) return 'closed';
+  if (/Closed by (R\d+-\d+|the owner)/.test(row)) return 'closed';
   if (/Research only/i.test(row)) return 'research';
   if (/Seen once/i.test(row)) return 'seen once';
   if (/may go to #?\d*/i.test(row)) return 'may go';
@@ -121,6 +121,7 @@ function summarize(rows) {
     runs: rows.length,
     cost: r2(median(rows.map(r => r.total))),
     blocks: Object.fromEntries(BLOCKS.map(b => [b, r2(median(g.map(x => x[b] || 0)))])),
+    uiCheck: r2(median(rows.map(r => r.uiCheck || 0))),
     turns: median(rows.map(r => r.recorded.turns)),
     mainPeak: median(rows.map(r => r.mainPeak)),
     diffLines: median(rows.filter(r => r.diff).map(r => r.diff[1] + r.diff[2])),
@@ -136,12 +137,13 @@ function byKey(rows, key) {
 function stats(rows, config, prev) {
   const of = c => rows.filter(r => r.config === c);
   const key = r => groupKey(r).split('|').slice(1).join(' ').replace(/^(\S+) (\S+)$/, '$1 ($2)') + (r.trial ? ` [${r.trial}]` : '');
-  const cur = of(config);
+  const cur = of(config), project = r => `${r.repo} · ${key(r)}`;
   return {
     config, prev: prev || null,
     groups: byKey(cur, key),
     prevGroups: prev ? byKey(of(prev), key) : null,
-    byProject: byKey(cur, r => `${r.repo} · ${key(r)}`),
+    byProject: byKey(cur, project),
+    prevByProject: prev ? byKey(of(prev), project) : null,
     runs: cur.map(r => ({
       repo: r.repo, issue: r.issue, group: key(r), total: r.total, blocks: r.groups, turns: r.recorded.turns,
       mainPeak: r.mainPeak, diffLines: r.diff ? r.diff[1] + r.diff[2] : null, trial: r.trial || null,

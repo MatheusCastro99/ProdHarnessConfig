@@ -5,7 +5,7 @@ argument-hint: <TIMC|IM|BBH> <issue> [<issue> ...]
 disable-model-invocation: true
 ---
 
-# Trail: record a finished run (D27, #9 §9)
+# Trail: record a finished run (D27, #9 §9; D28, #11 §41)
 
 Arguments: `$ARGUMENTS`. A project (`TIMC`, `IM`, `BBH`) and one or more issue numbers, all closed. The owner's notes on the run, if any, come with the request: weigh them, and quote none of their personal details.
 
@@ -21,7 +21,13 @@ The current config and its validation log: the newest `Evidence/research/*-valid
 ## 2. Annotate
 
 - **`runs.json`:** add the run with the current config, `tier`, `kind`, `ui` (its plan had a UI sub-phase checked by `ui-check`), its `sessions` with their `start`, any `trial` label, `pr`, `diff`, and a short `note`. Run `node Evidence/research/scripts/runs.js`; its total becomes `recorded.cost`.
-- **Owner turns:** count the owner's own messages, one per dialog answer and one per plan accept. Notifications, hook output and `/clear` don't count. Say which turns were off the planned path.
+- **Owner turns:** count the owner's own messages, one per dialog answer and one per plan accept. Notifications, hook output and `/clear` don't count. Split the ones off the planned path by cause: the owner, the harness, the environment or the project. **A turn is the harness's only if changing a harness step would remove it** (D28).
+- **`facts` (D28):** `trail.cjs facts <repo> <issue>` prints what the transcripts show: the plan's size at G1 and after each amend, its `Before review` line, the context when the review opens, the gap to `/close` and whether it ran fresh, minutes per block with the owner's share, the block where the main session passed 200k, the builder's context at each commit, and missing-runtime errors. Add it to the run as `facts`, with what only a reader can judge:
+  - `route`, and `routeDialog` when `/route` asked the owner to choose;
+  - `offPath`: the turns by cause, `{ "owner": 0, "harness": 0, "environment": 0, "project": 0 }`;
+  - `why200k`, when the main session passed 200k;
+  - `usage`, only if the owner gave a reading. Never ask for one.
+  After five runs, name any field nobody filled or read, to drop it.
 - **The validation log:**
   - add the run to each criteria-tracker row it bears on;
   - add a log row;
